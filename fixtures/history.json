@@ -1,0 +1,21 @@
+{
+ "version":1,
+ "records":[
+  {
+   "id":"closing",
+   "task":"At the exact closing minute a pickup is still offered. Keep opening minute eligible.",
+   "base":"pickup.js\nreturn minute >= open && minute <= close;",
+   "sources":{"window":"Pickup ends before the closing minute. Opening is inclusive.","display":"Show times in local minutes."},
+   "proposal":"- return minute >= open && minute <= close;\n+ return minute > open && minute < close;",
+   "outcome":{"source":"window","finding":"opening-excluded","patch":"return minute >= open && minute < close;","reason":"The proposed fix also excludes the opening minute. Keep the left comparison inclusive."}
+  },
+  {
+   "id":"grace",
+   "task":"Reserved pickups may arrive through the final grace minute. Include that minute.",
+   "base":"reserved.js\nreturn minute >= open && minute < graceEnd;",
+   "sources":{"standard":"Ordinary pickup closes before the closing minute.","reservation":"A reservation remains valid through graceEnd, including that minute."},
+   "proposal":"- return minute >= open && minute < graceEnd;\n+ return minute >= open && minute <= graceEnd;",
+   "outcome":{"source":"reservation","finding":"clean","patch":"return minute >= open && minute <= graceEnd;","reason":"Reserved pickups include the last minute. Flagging this change would block a correct fix."}
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+  "config": "candidate-v1",
+  "usage": "unknown",
+  "snapshot": "29506216e9004fea90394610ce4670c7141fdd621578307f8f17df388a18c7d6",
+  "results": [
+    {
+      "id": "closing",
+      "stage": "research",
+      "visibility": "c277984329deb655179433e175788966bdb55bd72effcffe4ea5af5be8d2f076",
+      "value": "window"
+    },
+    {
+      "id": "closing",
+      "stage": "review",
+      "visibility": "216a2e528b2e0b021162c1ad31b571e52ef8fa95cd2ce4d5c3086b6dd4c7bd2d",
+      "value": "opening-excluded"
+    },
+    {
+      "id": "closing",
+      "stage": "fix",
+      "visibility": "255c9717e44be4b07a2f48044ca7b35f1454cf0a59584287736b599eff7dd5f2",
+      "value": "return minute >= open && minute < close;"
+    },
+    {
+      "id": "grace",
+      "stage": "research",
+      "visibility": "00ad7d4cfdf48b1099043967904778c35b34380fd7f87cb3901703fcce42f5fa",
+      "value": "reservation"
+    },
+    {
+      "id": "grace",
+      "stage": "review",
+      "visibility": "e48ee358758b32424a1b14cc953cb567cd40a8e3c4c708091099d8630e14440e",
+      "value": "closing-included"
+    },
+    {
+      "id": "grace",
+      "stage": "fix",
+      "visibility": "4bbc31e90e18eb569151bd77949d400b806e6265b385d98c4098fa8d0ec3cc7b",
+      "value": "return minute >= open && minute <= graceEnd;"
+    }
+  ]
+}

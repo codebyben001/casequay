@@ -1,0 +1,35 @@
+name: Replay
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 2'
+  pull_request_target:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+      - run: |
+          node --test
+          node casequay.mjs fixture
+          cmp out/report.json demo/report.json
+          cmp out/report.md demo/report.md
+      - name: Compare proposed response data with the trusted candidate
+        if: github.event_name == 'pull_request_target'
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eo pipefail
+          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+          curl -fsS --max-time 20 --max-filesize 1048576 "https://raw.githubusercontent.com/codebyben001/casequay/$HEAD_SHA/fixtures/candidate.json" -o "$RUNNER_TEMP/proposed.json"
+          node -e "const fs=require('fs'),p=process.argv[1],v=JSON.parse(fs.readFileSync(p));v.config='proposed';fs.writeFileSync(p,JSON.stringify(v))" "$RUNNER_TEMP/proposed.json"
+          node casequay.mjs gate fixtures/candidate.json "$RUNNER_TEMP/proposed.json"

@@ -1,0 +1,192 @@
+{
+  "revision": "pickup-v1",
+  "snapshot": "29506216e9004fea90394610ce4670c7141fdd621578307f8f17df388a18c7d6",
+  "configurations": [
+    {
+      "config": "base-v1",
+      "usage": "synthetic",
+      "passed": 5,
+      "measured": 6,
+      "usd": 0.012
+    },
+    {
+      "config": "candidate-v1",
+      "usage": "unknown",
+      "passed": 5,
+      "measured": 6,
+      "usd": null
+    }
+  ],
+  "rows": [
+    {
+      "id": "closing",
+      "stage": "research",
+      "input": {
+        "task": "At the exact closing minute a pickup is still offered. Keep opening minute eligible.",
+        "base": "pickup.js\nreturn minute >= open && minute <= close;",
+        "sources": {
+          "window": "Pickup ends before the closing minute. Opening is inclusive.",
+          "display": "Show times in local minutes."
+        }
+      },
+      "visibility": "c277984329deb655179433e175788966bdb55bd72effcffe4ea5af5be8d2f076",
+      "expected": "window",
+      "reason": "The proposed fix also excludes the opening minute. Keep the left comparison inclusive.",
+      "results": [
+        {
+          "status": "pass",
+          "value": "window",
+          "usd": 0.002
+        },
+        {
+          "status": "pass",
+          "value": "window",
+          "usd": null
+        }
+      ],
+      "change": "stable"
+    },
+    {
+      "id": "closing",
+      "stage": "review",
+      "input": {
+        "task": "At the exact closing minute a pickup is still offered. Keep opening minute eligible.",
+        "base": "pickup.js\nreturn minute >= open && minute <= close;",
+        "sources": {
+          "window": "Pickup ends before the closing minute. Opening is inclusive.",
+          "display": "Show times in local minutes."
+        },
+        "proposal": "- return minute >= open && minute <= close;\n+ return minute > open && minute < close;"
+      },
+      "visibility": "216a2e528b2e0b021162c1ad31b571e52ef8fa95cd2ce4d5c3086b6dd4c7bd2d",
+      "expected": "opening-excluded",
+      "reason": "The proposed fix also excludes the opening minute. Keep the left comparison inclusive.",
+      "results": [
+        {
+          "status": "fail",
+          "value": "clean",
+          "usd": 0.002
+        },
+        {
+          "status": "pass",
+          "value": "opening-excluded",
+          "usd": null
+        }
+      ],
+      "change": "improvement"
+    },
+    {
+      "id": "closing",
+      "stage": "fix",
+      "input": {
+        "task": "At the exact closing minute a pickup is still offered. Keep opening minute eligible.",
+        "base": "pickup.js\nreturn minute >= open && minute <= close;",
+        "sources": {
+          "window": "Pickup ends before the closing minute. Opening is inclusive.",
+          "display": "Show times in local minutes."
+        }
+      },
+      "visibility": "255c9717e44be4b07a2f48044ca7b35f1454cf0a59584287736b599eff7dd5f2",
+      "expected": "return minute >= open && minute < close;",
+      "reason": "The proposed fix also excludes the opening minute. Keep the left comparison inclusive.",
+      "results": [
+        {
+          "status": "pass",
+          "value": "return minute >= open && minute < close;",
+          "usd": 0.002
+        },
+        {
+          "status": "pass",
+          "value": "return minute >= open && minute < close;",
+          "usd": null
+        }
+      ],
+      "change": "stable"
+    },
+    {
+      "id": "grace",
+      "stage": "research",
+      "input": {
+        "task": "Reserved pickups may arrive through the final grace minute. Include that minute.",
+        "base": "reserved.js\nreturn minute >= open && minute < graceEnd;",
+        "sources": {
+          "standard": "Ordinary pickup closes before the closing minute.",
+          "reservation": "A reservation remains valid through graceEnd, including that minute."
+        }
+      },
+      "visibility": "00ad7d4cfdf48b1099043967904778c35b34380fd7f87cb3901703fcce42f5fa",
+      "expected": "reservation",
+      "reason": "Reserved pickups include the last minute. Flagging this change would block a correct fix.",
+      "results": [
+        {
+          "status": "pass",
+          "value": "reservation",
+          "usd": 0.002
+        },
+        {
+          "status": "pass",
+          "value": "reservation",
+          "usd": null
+        }
+      ],
+      "change": "stable"
+    },
+    {
+      "id": "grace",
+      "stage": "review",
+      "input": {
+        "task": "Reserved pickups may arrive through the final grace minute. Include that minute.",
+        "base": "reserved.js\nreturn minute >= open && minute < graceEnd;",
+        "sources": {
+          "standard": "Ordinary pickup closes before the closing minute.",
+          "reservation": "A reservation remains valid through graceEnd, including that minute."
+        },
+        "proposal": "- return minute >= open && minute < graceEnd;\n+ return minute >= open && minute <= graceEnd;"
+      },
+      "visibility": "e48ee358758b32424a1b14cc953cb567cd40a8e3c4c708091099d8630e14440e",
+      "expected": "clean",
+      "reason": "Reserved pickups include the last minute. Flagging this change would block a correct fix.",
+      "results": [
+        {
+          "status": "pass",
+          "value": "clean",
+          "usd": 0.002
+        },
+        {
+          "status": "fail",
+          "value": "closing-included",
+          "usd": null
+        }
+      ],
+      "change": "regression"
+    },
+    {
+      "id": "grace",
+      "stage": "fix",
+      "input": {
+        "task": "Reserved pickups may arrive through the final grace minute. Include that minute.",
+        "base": "reserved.js\nreturn minute >= open && minute < graceEnd;",
+        "sources": {
+          "standard": "Ordinary pickup closes before the closing minute.",
+          "reservation": "A reservation remains valid through graceEnd, including that minute."
+        }
+      },
+      "visibility": "4bbc31e90e18eb569151bd77949d400b806e6265b385d98c4098fa8d0ec3cc7b",
+      "expected": "return minute >= open && minute <= graceEnd;",
+      "reason": "Reserved pickups include the last minute. Flagging this change would block a correct fix.",
+      "results": [
+        {
+          "status": "pass",
+          "value": "return minute >= open && minute <= graceEnd;",
+          "usd": 0.002
+        },
+        {
+          "status": "pass",
+          "value": "return minute >= open && minute <= graceEnd;",
+          "usd": null
+        }
+      ],
+      "change": "stable"
+    }
+  ]
+}

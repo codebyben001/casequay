@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CaseQuay · Replay engineering decisions</title>
+    <meta
+      name="description"
+      content="Compare two scripted reviews of pickup window changes. Inspect the evidence behind a catch and a false alarm."
+    />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="canonical" href="https://codebyben.dev/casequay" />
+    <meta
+      property="og:image"
+      content="https://codebyben.dev/og/codebyben.png"
+    />
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <main>
+      <nav>
+        <a href="/">← CodeByBen</a
+        ><a href="https://github.com/codebyben001/casequay">Source ↗</a>
+      </nav>
+      <header>
+        <small>CaseQuay / Scripted replay</small>
+        <h1>Same score, different mistakes.</h1>
+        <p>
+          Turn completed work into checks for coding agents. Compare two
+          invented pickup changes across research, review and repair.
+        </p>
+      </header>
+      <section aria-label="Comparison">
+        <p id="summary">Loading local report…</p>
+        <div id="cases"></div>
+        <article aria-live="polite" id="detail"></article>
+      </section>
+      <footer>
+        <h2>Replay locally</h2>
+        <p>
+          Use Node.js 22 or newer. After cloning, the fixture runs offline. No
+          model or keys required.
+        </p>
+        <pre id="cmd">
+git clone https://github.com/codebyben001/casequay.git
+cd casequay
+node casequay.mjs fixture</pre>
+        <button id="copy">Copy commands</button>
+        <p>
+          <a href="./report.json">JSON report</a> ·
+          <a href="./report.md">Markdown</a> ·
+          <a href="https://github.com/codebyben001/casequay#bring-a-case"
+            >Bring a case</a
+          >
+        </p>
+        <p>
+          One scripted answer per decision. Costs are synthetic or unknown.
+          These examples cannot rank models.
+        </p>
+      </footer>
+    </main>
+  </body>
+</html>
