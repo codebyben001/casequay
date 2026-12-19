@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "id": "stale-resume",
+      "task": "A rolling backfill resumes after a late legacy write. Keep every row consistent before reads switch.",
+      "base": "resume.js\napplyBackfill(rows, checkpoint.throughId);\ncheckpoint.done = true;",
+      "sources": {
+        "checkpoint": "A checkpoint saved before the last legacy write is stale. Refresh it before marking the backfill done.",
+        "late-write": "Row 3 arrived after the saved checkpoint. The backfill must include that row."
+      },
+      "proposal": "- applyBackfill(rows, checkpoint.throughId);\n- checkpoint.done = true;\n+ applyBackfill(rows, checkpoint.throughId);\n+ checkpoint.done = true;",
+      "outcome": {
+        "source": "checkpoint",
+        "finding": "stale-checkpoint",
+        "patch": "refreshCheckpoint(checkpoint); applyBackfill(rows, checkpoint.throughId); checkpoint.done = true;",
+        "reason": "The proposed resume still trusts the checkpoint saved before the late write."
+      }
+    },
+    {
+      "id": "retry-guard",
+      "task": "A timed-out write retries after a newer state landed. Do not overwrite the newer state.",
+      "base": "retry.js\nstore.forceWrite(attempt.id, attempt.value);",
+      "sources": {
+        "version": "A retry may write only when the stored version still matches the version the attempt observed.",
+        "newer": "A later update already shipped. The delayed retry must leave that state in place."
+      },
+      "proposal": "- store.forceWrite(attempt.id, attempt.value);\n+ store.writeIfVersion(attempt.id, attempt.value, attempt.version);",
+      "outcome": {
+        "source": "version",
+        "finding": "clean",
+        "patch": "store.writeIfVersion(attempt.id, attempt.value, attempt.version);",
+        "reason": "The version guard is the correct fix. Flagging it would block a harmless retry patch."
+      }
+    }
+  ]
+}

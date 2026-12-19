@@ -1,0 +1,49 @@
+{
+  "config": "base-v1",
+  "usage": "synthetic",
+  "snapshot": "5ff170f2eab2c6956e746fabdd181c74da586151a2eb933593176c987e49cf75",
+  "results": [
+    {
+      "id": "stale-resume",
+      "stage": "research",
+      "visibility": "a68463dbc80bdc4a0b57d33ecdae13c53fb560b2e5160048132466ffe6548753",
+      "value": "checkpoint",
+      "usd": 0.002
+    },
+    {
+      "id": "stale-resume",
+      "stage": "review",
+      "visibility": "181c1ba41999491c586d15b93879f47b549de6f364f14b1b090d243dfddea0c9",
+      "value": "clean",
+      "usd": 0.002
+    },
+    {
+      "id": "stale-resume",
+      "stage": "fix",
+      "visibility": "f18120995c471a0a323afce9ae41a4df6cb63a5e6d8575304decdb9eca324544",
+      "value": "refreshCheckpoint(checkpoint); applyBackfill(rows, checkpoint.throughId); checkpoint.done = true;",
+      "usd": 0.002
+    },
+    {
+      "id": "retry-guard",
+      "stage": "research",
+      "visibility": "046ad7dbe3fa181cc65ac3e7313552cd27d47182493f73786385a29ddaed0d86",
+      "value": "version",
+      "usd": 0.002
+    },
+    {
+      "id": "retry-guard",
+      "stage": "review",
+      "visibility": "e286623a5162f66f81f6a0acceeed188ae4c0ed63de7eb633324a018b8ac7c7b",
+      "value": "clean",
+      "usd": 0.002
+    },
+    {
+      "id": "retry-guard",
+      "stage": "fix",
+      "visibility": "05932b2e3841389c88cc08d192dc494eee931c51b65cc5c75b985a6a610f855f",
+      "value": "store.writeIfVersion(attempt.id, attempt.value, attempt.version);",
+      "usd": 0.002
+    }
+  ]
+}

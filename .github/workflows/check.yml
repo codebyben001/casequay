@@ -20,9 +20,11 @@ jobs:
           persist-credentials: false
       - run: |
           node --test
+          node casequay.mjs fixture migration
           node casequay.mjs fixture
           cmp out/report.json demo/report.json
           cmp out/report.md demo/report.md
+          node scripts/privacy-check.mjs
       - name: Compare proposed response data with the trusted candidate
         if: github.event_name == 'pull_request_target'
         env:

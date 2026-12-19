@@ -204,12 +204,14 @@ function main([cmd, ...args]) {
       process.exitCode = 1;
     return;
   }
-  const fixture = cmd === "fixture" && !args.length;
+  const pickupFixture = cmd === "fixture" && !args.length;
+  const migrationFixture = cmd === "fixture" && args.length === 1 && args[0] === "migration";
+  const fixture = pickupFixture || migrationFixture;
   requireThat(
     fixture ||
       (cmd === "import" && args.length === 2) ||
       (cmd === "compare" && args.length === 2),
-    "Use fixture | import HISTORY SUITE | compare BASE CANDIDATE | gate BASE CANDIDATE",
+    "Use fixture | fixture migration | import HISTORY SUITE | compare BASE CANDIDATE | gate BASE CANDIDATE",
   );
   if (!lstatSync("out", { throwIfNoEntry: false }))
     mkdirSync("out", { mode: 0o700 });
@@ -232,9 +234,11 @@ function main([cmd, ...args]) {
       "Changed private snapshot",
     );
   } else {
-    const [history, suite] = fixture
+    const [history, suite] = pickupFixture
       ? ["fixtures/history.json", "fixtures/suite.json"]
-      : args;
+      : migrationFixture
+        ? ["fixtures/migration-history.json", "fixtures/migration-suite.json"]
+        : args;
     bundle = curate(read(history), read(suite));
     save(
       "private.json",
@@ -252,9 +256,12 @@ function main([cmd, ...args]) {
   }
   const report = compare(
     bundle,
-    (fixture ? ["fixtures/base.json", "fixtures/candidate.json"] : args).map(
-      read,
-    ),
+    (pickupFixture
+      ? ["fixtures/base.json", "fixtures/candidate.json"]
+      : migrationFixture
+        ? ["fixtures/migration-base.json", "fixtures/migration-candidate.json"]
+        : args
+    ).map(read),
   );
   save("report.json", json(report));
   save("report.md", markdown(report));

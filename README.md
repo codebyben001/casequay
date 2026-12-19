@@ -9,10 +9,10 @@ Use Node.js 22 or newer. After cloning, everything below runs locally with no de
 ```sh
 git clone https://github.com/codebyben001/casequay.git
 cd casequay
-node casequay.mjs fixture
+node casequay.mjs fixture migration
 ```
 
-Open [the generated comparison](demo/report.md) or inspect out/report.json. Both scripted configurations pass five of six decisions. The change worth inspecting is in review.
+Open `out/report.md` or inspect `out/report.json`. Both scripted configurations pass five of six decisions. The change worth inspecting is in review. The older pickup fixture still runs with `node casequay.mjs fixture`.
 
 | Pickup | Base | Candidate | Why it matters |
 |---|---|---|---|

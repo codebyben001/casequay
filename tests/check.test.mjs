@@ -97,6 +97,29 @@ test("reported evaluator error overrides any answer", () => {
   b.results[0].error = true;
   assert.equal(result(b).rows[0].results[1].status, "error");
 });
+test("migration fixture ties the score and splits the review misses", () => {
+  const history = JSON.parse(fs.readFileSync("fixtures/migration-history.json", "utf8"));
+  const suite = JSON.parse(fs.readFileSync("fixtures/migration-suite.json", "utf8"));
+  const report = compare(curate(history, suite), [
+    JSON.parse(fs.readFileSync("fixtures/migration-base.json", "utf8")),
+    JSON.parse(fs.readFileSync("fixtures/migration-candidate.json", "utf8")),
+  ]);
+  assert.deepEqual(
+    report.configurations.map((c) => c.passed),
+    [5, 5],
+  );
+  const review = (id) => report.rows.find((row) => row.id === id && row.stage === "review");
+  assert.equal(review("stale-resume").change, "improvement");
+  assert.equal(review("retry-guard").change, "regression");
+  const printed = spawnSync(process.execPath, ["casequay.mjs", "fixture", "migration"], {
+    encoding: "utf8",
+  });
+  assert.equal(printed.status, 0);
+  assert.match(printed.stdout, /migration-v1/);
+  assert.match(printed.stdout, /stale-resume \| review \| fail \| pass \| improvement/);
+  assert.match(printed.stdout, /retry-guard \| review \| pass \| fail \| regression/);
+});
+
 test("gate accepts identical decisions under a new revision", (t) => {
   const dir = fs.mkdtempSync("check-");
   t.after(() => fs.rmSync(dir, { recursive: true }));
