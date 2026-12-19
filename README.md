@@ -2,7 +2,9 @@
 
 ## In the release path
 
-This tool has one job on the [release path](https://codebyben.dev/path): Compare the review answers. Before it: TraceCanvas reviews the contract change. After it: Hold grades the patches with tests. The samples are scripted. No live model was scored. The combined command is `node catalog/release-path.mjs` in the codebyben.dev repository.
+This tool has one job on the [release path](https://codebyben.dev/path): Compare the review answers. Review-stage order is TraceCanvas, then CaseQuay, then Hold. The samples are scripted. No live model was scored. The combined command is `node catalog/release-path.mjs` in the codebyben.dev repository.
+
+Answers are frozen. CaseQuay compares those answers by case and stage. It does not execute the patch. No model was used.
 
 Turn a completed change into decisions a coding agent can replay. Freeze what was visible before the decision. Keep the final disposition with the evaluator. Compare answers by case and stage.
 
