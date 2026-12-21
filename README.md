@@ -18,7 +18,14 @@ cd casequay
 node casequay.mjs fixture migration
 ```
 
-Open `out/report.md` or inspect `out/report.json`. Both scripted configurations pass five of six decisions. The change worth inspecting is in review. The older pickup fixture still runs with `node casequay.mjs fixture`.
+Open `out/report.md` or inspect `out/report.json`. Both scripted configurations pass five of six decisions. The change worth inspecting is in review.
+
+| Case | Stage | Base | Candidate | Change |
+|---|---|---|---|---|
+| stale-resume | review | fail | pass | improvement |
+| retry-guard | review | pass | fail | regression |
+
+The older pickup fixture still runs with `node casequay.mjs fixture`.
 
 | Pickup | Base | Candidate | Why it matters |
 |---|---|---|---|
