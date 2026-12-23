@@ -1,16 +1,67 @@
 # CaseQuay
 
-## In the release path
+The active product is one skill from `codebyben001/codebyben.dev`. For a new comparison, open [Compare](https://codebyben.dev/plugin) on the site install page and paste two saved answer records. That skill never starts this repository, uploads your work here, or requires this checkout. Public marketplace commands still install v1 until a separately approved release. This repository does not claim that v2 is already live.
 
-This tool has one job on the [release path](https://codebyben.dev/path): Compare the review answers. Review-stage order is TraceCanvas, then CaseQuay, then Hold. The samples are scripted. No live model was scored. The combined command is `node catalog/release-path.mjs` in the codebyben.dev repository.
+Skills deliver instructions and bundled static resources. They do not install a CLI, provision a Worker or run a checkout.
 
-Answers are frozen. CaseQuay compares those answers by case and stage. It does not execute the patch. No model was used.
+Source remains at [https://github.com/codebyben001/casequay](https://github.com/codebyben001/casequay). Catalog pages stay at [https://codebyben.dev/casequay](https://codebyben.dev/casequay), [https://codebyben.dev/docs/casequay](https://codebyben.dev/docs/casequay) and [https://codebyben.dev/agents/casequay](https://codebyben.dev/agents/casequay).
 
-Turn a completed change into decisions a coding agent can replay. Freeze what was visible before the decision. Keep the final disposition with the evaluator. Compare answers by case and stage.
+Published samples are invented and scripted. No live model was scored. The invented migration stays BLOCK because its checkpoint is stale. A person decides production. Passing checks grant no release authority.
 
-## Try a replay
+A tied score hides opposite misses. Compare the case and stage rows before the totals. The comparison does not execute a patch, run a provider, or evaluate deployment readiness.
 
-Use Node.js 22 or newer. After cloning, everything below runs locally with no dependencies, network, keys or model calls.
+## Paired saved answers
+
+These records are the frozen migration pair. Each side uses `{suite,suiteRevision,subjectRevision,kind,rows}`. `suite` is `migration`. `suiteRevision` is the pinned fixture revision `0a502be9e53d80217734d144af481aa2265fcab7`. `subjectRevision` is the configuration id. `kind` is `answer`. Each row is `{caseId,stage,verdict,locator}`. Verdicts come from the historical scorer applied to the saved answers. Locators point at those source rows. A reader can paste the records without running code.
+
+| Case | Stage | Base | Candidate | Change |
+|---|---|---|---|---|
+| stale-resume | review | fail | pass | improvement |
+| retry-guard | review | pass | fail | regression |
+
+Both configurations remain 5/6. The tied total cannot hide the retry-guard regression. A comparison cannot establish readiness.
+
+Baseline: [examples/answers-base.json](examples/answers-base.json)
+
+```json
+{
+  "suite": "migration",
+  "suiteRevision": "0a502be9e53d80217734d144af481aa2265fcab7",
+  "subjectRevision": "base-v1",
+  "kind": "answer",
+  "rows": [
+    {"caseId": "stale-resume", "stage": "research", "verdict": "pass", "locator": "fixtures/migration-base.json:7"},
+    {"caseId": "stale-resume", "stage": "review", "verdict": "fail", "locator": "fixtures/migration-base.json:14"},
+    {"caseId": "stale-resume", "stage": "fix", "verdict": "pass", "locator": "fixtures/migration-base.json:21"},
+    {"caseId": "retry-guard", "stage": "research", "verdict": "pass", "locator": "fixtures/migration-base.json:28"},
+    {"caseId": "retry-guard", "stage": "review", "verdict": "pass", "locator": "fixtures/migration-base.json:35"},
+    {"caseId": "retry-guard", "stage": "fix", "verdict": "pass", "locator": "fixtures/migration-base.json:42"}
+  ]
+}
+```
+
+Candidate: [examples/answers-candidate.json](examples/answers-candidate.json)
+
+```json
+{
+  "suite": "migration",
+  "suiteRevision": "0a502be9e53d80217734d144af481aa2265fcab7",
+  "subjectRevision": "candidate-v1",
+  "kind": "answer",
+  "rows": [
+    {"caseId": "stale-resume", "stage": "research", "verdict": "pass", "locator": "fixtures/migration-candidate.json:7"},
+    {"caseId": "stale-resume", "stage": "review", "verdict": "pass", "locator": "fixtures/migration-candidate.json:13"},
+    {"caseId": "stale-resume", "stage": "fix", "verdict": "pass", "locator": "fixtures/migration-candidate.json:19"},
+    {"caseId": "retry-guard", "stage": "research", "verdict": "pass", "locator": "fixtures/migration-candidate.json:25"},
+    {"caseId": "retry-guard", "stage": "review", "verdict": "fail", "locator": "fixtures/migration-candidate.json:31"},
+    {"caseId": "retry-guard", "stage": "fix", "verdict": "pass", "locator": "fixtures/migration-candidate.json:37"}
+  ]
+}
+```
+
+## Reproduce the example
+
+The historical scorer stays available as a regression reference. Use Node.js 22 or newer. After cloning, the commands below run locally with no dependencies, network, keys or model calls.
 
 ```sh
 git clone https://github.com/codebyben001/casequay.git
@@ -19,11 +70,6 @@ node casequay.mjs fixture migration
 ```
 
 Open `out/report.md` or inspect `out/report.json`. Both scripted configurations pass five of six decisions. The change worth inspecting is in review.
-
-| Case | Stage | Base | Candidate | Change |
-|---|---|---|---|---|
-| stale-resume | review | fail | pass | improvement |
-| retry-guard | review | pass | fail | regression |
 
 The older pickup fixture still runs with `node casequay.mjs fixture`.
 
@@ -34,7 +80,7 @@ The older pickup fixture still runs with `node casequay.mjs fixture`.
 
 Research and repair pass for both cases in both configurations. The base cost of USD 0.012 is invented for arithmetic checks. Candidate cost is unknown. All histories, policy excerpts, responses and dispositions are hand-authored examples. No actual pull request or model was used.
 
-## Bring a case
+## Existing integrations
 
 Work in a fresh private directory. Commands replace files under out/. Keep the original bundle, snapshots, responses and reports private. Never expose a checkout containing those files to a candidate.
 

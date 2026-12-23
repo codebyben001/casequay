@@ -120,6 +120,162 @@ test("migration fixture ties the score and splits the review misses", () => {
   assert.match(printed.stdout, /retry-guard \| review \| pass \| fail \| regression/);
 });
 
+const suiteRevision = "0a502be9e53d80217734d144af481aa2265fcab7";
+function sourceLocator(path, caseId, stage) {
+  const lines = fs.readFileSync(path, "utf8").split(/\n/);
+  for (let i = 0; i < lines.length; i++) {
+    if (!lines[i].includes(`"id": "${caseId}"`)) continue;
+    const block = lines.slice(i, i + 3).join("\n");
+    if (block.includes(`"stage": "${stage}"`)) return `${path}:${i + 1}`;
+  }
+  throw Error(`Missing ${caseId} ${stage} in ${path}`);
+}
+function answersFromScore(report, arm, sourcePath, subjectRevision) {
+  return {
+    suite: "migration",
+    suiteRevision,
+    subjectRevision,
+    kind: "answer",
+    rows: report.rows.map((row) => ({
+      caseId: row.id,
+      stage: row.stage,
+      verdict: row.results[arm].status,
+      locator: sourceLocator(sourcePath, row.id, row.stage),
+    })),
+  };
+}
+function rowIdentity(rows) {
+  return rows
+    .map((row) => [row.caseId, row.stage, row.verdict])
+    .sort((a, b) => a.join("\0").localeCompare(b.join("\0")));
+}
+test("paired saved answers match the historical migration score", () => {
+  const history = JSON.parse(fs.readFileSync("fixtures/migration-history.json", "utf8"));
+  const suite = JSON.parse(fs.readFileSync("fixtures/migration-suite.json", "utf8"));
+  const baseArm = JSON.parse(fs.readFileSync("fixtures/migration-base.json", "utf8"));
+  const candidateArm = JSON.parse(
+    fs.readFileSync("fixtures/migration-candidate.json", "utf8"),
+  );
+  const report = compare(curate(history, suite), [baseArm, candidateArm]);
+  const expectedBase = answersFromScore(
+    report,
+    0,
+    "fixtures/migration-base.json",
+    baseArm.config,
+  );
+  const expectedCandidate = answersFromScore(
+    report,
+    1,
+    "fixtures/migration-candidate.json",
+    candidateArm.config,
+  );
+  const shippedBase = JSON.parse(fs.readFileSync("examples/answers-base.json", "utf8"));
+  const shippedCandidate = JSON.parse(
+    fs.readFileSync("examples/answers-candidate.json", "utf8"),
+  );
+  assert.deepEqual(shippedBase, expectedBase);
+  assert.deepEqual(shippedCandidate, expectedCandidate);
+  for (const record of [shippedBase, shippedCandidate]) {
+    assert.deepEqual(Object.keys(record), [
+      "suite",
+      "suiteRevision",
+      "subjectRevision",
+      "kind",
+      "rows",
+    ]);
+    assert.equal(record.suite, "migration");
+    assert.equal(record.suiteRevision, suiteRevision);
+    assert.equal(record.kind, "answer");
+    assert.notEqual(record.suiteRevision, baseArm.snapshot);
+    assert.notEqual(record.suiteRevision, candidateArm.snapshot);
+    for (const row of record.rows) {
+      assert.deepEqual(Object.keys(row), ["caseId", "stage", "verdict", "locator"]);
+      assert.ok(["pass", "fail"].includes(row.verdict));
+    }
+  }
+  assert.equal(shippedBase.subjectRevision, "base-v1");
+  assert.equal(shippedCandidate.subjectRevision, "candidate-v1");
+  assert.deepEqual(
+    report.configurations.map((c) => [c.passed, c.measured]),
+    [
+      [5, 6],
+      [5, 6],
+    ],
+  );
+  const review = (id) =>
+    report.rows.find((row) => row.id === id && row.stage === "review");
+  assert.equal(review("stale-resume").change, "improvement");
+  assert.equal(review("retry-guard").change, "regression");
+  assert.equal(
+    shippedCandidate.rows.find(
+      (row) => row.caseId === "retry-guard" && row.stage === "review",
+    ).verdict,
+    "fail",
+  );
+  assert.equal(
+    shippedBase.rows.filter((row) => row.verdict === "pass").length,
+    shippedCandidate.rows.filter((row) => row.verdict === "pass").length,
+  );
+  const readme = fs.readFileSync("README.md", "utf8");
+  const tableAt = readme.indexOf("| stale-resume | review | fail | pass | improvement |");
+  const totalsAt = readme.indexOf("Both configurations remain 5/6");
+  assert.ok(tableAt >= 0 && totalsAt > tableAt);
+  assert.match(readme, /cannot establish readiness/);
+  assert.match(readme, /https:\/\/codebyben\.dev\/plugin/);
+  assert.doesNotMatch(readme, /npx /);
+  assert.doesNotMatch(readme, /npm /);
+});
+test("reordering source rows keeps paired answer identity", () => {
+  const history = JSON.parse(fs.readFileSync("fixtures/migration-history.json", "utf8"));
+  const suite = JSON.parse(fs.readFileSync("fixtures/migration-suite.json", "utf8"));
+  const baseArm = JSON.parse(fs.readFileSync("fixtures/migration-base.json", "utf8"));
+  const candidateArm = JSON.parse(
+    fs.readFileSync("fixtures/migration-candidate.json", "utf8"),
+  );
+  const original = compare(curate(history, suite), [baseArm, candidateArm]);
+  const reversedBase = { ...baseArm, results: [...baseArm.results].reverse() };
+  const reversedCandidate = {
+    ...candidateArm,
+    results: [...candidateArm.results].reverse(),
+  };
+  const reordered = compare(curate(history, suite), [
+    reversedBase,
+    reversedCandidate,
+  ]);
+  assert.deepEqual(
+    rowIdentity(
+      original.rows.map((row) => ({
+        caseId: row.id,
+        stage: row.stage,
+        verdict: row.results[0].status,
+      })),
+    ),
+    rowIdentity(
+      reordered.rows.map((row) => ({
+        caseId: row.id,
+        stage: row.stage,
+        verdict: row.results[0].status,
+      })),
+    ),
+  );
+  assert.deepEqual(
+    rowIdentity(
+      original.rows.map((row) => ({
+        caseId: row.id,
+        stage: row.stage,
+        verdict: row.results[1].status,
+      })),
+    ),
+    rowIdentity(
+      reordered.rows.map((row) => ({
+        caseId: row.id,
+        stage: row.stage,
+        verdict: row.results[1].status,
+      })),
+    ),
+  );
+});
+
 test("gate accepts identical decisions under a new revision", (t) => {
   const dir = fs.mkdtempSync("check-");
   t.after(() => fs.rmSync(dir, { recursive: true }));
