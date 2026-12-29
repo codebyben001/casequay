@@ -1,6 +1,6 @@
 # CaseQuay
 
-The active product is one skill from `codebyben001/codebyben.dev`. For a new comparison, open [Compare](https://codebyben.dev/plugin) on the site install page and paste two saved answer records. That skill never starts this repository, uploads your work here, or requires this checkout. Public marketplace commands still install v1 until a separately approved release. This repository does not claim that v2 is already live.
+The active product is one skill from `codebyben001/codebyben.dev`. For a new comparison, open [Compare](https://codebyben.dev/plugin) on the site install page and paste two saved answer records. That skill never starts this repository, uploads your work here, or requires this checkout. New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it.
 
 Skills deliver instructions and bundled static resources. They do not install a CLI, provision a Worker or run a checkout.
 
