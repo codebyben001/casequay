@@ -110,7 +110,7 @@ Collect one JSON artifact per configuration like [base.json](fixtures/base.json)
 
 Provide usage as synthetic, reported or unknown. Each optional usd is a nonnegative amount for that response, up to a billion dollars. Unknown usage forbids amounts. A missing cost leaves the total unknown. Never infer zero or compare synthetic spend with a real bill.
 
-A wrong well-formed answer fails. An absent row or null value is missing. Use error set to true for an evaluator failure. A malformed answer or invalid amount is an error. Missing and error rows are unpaired and excluded from measured counts. Duplicate keys, conflicting snapshots, invalid provenance and mismatched visibility reject the comparison. Reports expose both answers, expected values, reasons and evidence. Only share a reviewed synthetic report.
+A wrong well-formed answer fails. An absent row or null value without an evaluator error is missing. Set `error` to boolean `true` for an evaluator failure. An explicit non-boolean `error`, malformed answer or invalid amount is an error. Missing and error rows are unpaired and excluded from measured counts. Duplicate keys, conflicting snapshots, invalid provenance and mismatched visibility reject the comparison. Reports expose both answers, expected values, reasons and evidence. Only share a reviewed synthetic report.
 
 ## Regression lane
 

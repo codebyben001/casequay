@@ -97,6 +97,63 @@ test("reported evaluator error overrides any answer", () => {
   b.results[0].error = true;
   assert.equal(result(b).rows[0].results[1].status, "error");
 });
+test("malformed explicit evaluator error flags cannot pass the comparison or gate", (t) => {
+  const dir = fs.mkdtempSync("check-error-");
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  const cases = [
+    ["absent", undefined, "pass", "stable", 6, 0],
+    ["false", false, "pass", "stable", 6, 0],
+    ["true", true, "error", "unpaired", 5, 1],
+    ["string-true", "true", "error", "unpaired", 5, 1],
+    ["string-false", "false", "error", "unpaired", 5, 1],
+    ["number", 1, "error", "unpaired", 5, 1],
+    ["null", null, "error", "unpaired", 5, 1],
+    ["object", {}, "error", "unpaired", 5, 1],
+  ];
+  const target = (row) => row.id === "grace" && row.stage === "review";
+  const observed = cases.map(([name, error]) => {
+    const candidate = read("base");
+    candidate.config = "repeat";
+    if (error !== undefined) candidate.results.find(target).error = error;
+    const path = dir + "/" + name + ".json";
+    fs.writeFileSync(path, JSON.stringify(candidate));
+    // Both paths consume the same ordinary JSON artifact.
+    const report = result(JSON.parse(fs.readFileSync(path, "utf8")));
+    const row = report.rows.find(target);
+    const gate = spawnSync(process.execPath, [
+      "casequay.mjs",
+      "gate",
+      "fixtures/base.json",
+      path,
+    ]);
+    if (row.results[1].status === "error") assert.equal(row.results[1].usd, null);
+    return [
+      name,
+      row.results[1].status,
+      row.change,
+      report.configurations[1].measured,
+      gate.status,
+    ];
+  });
+  assert.deepEqual(
+    observed,
+    cases.map(([name, , ...expected]) => [name, ...expected]),
+  );
+});
+
+test("null value remains missing unless an evaluator error is explicit", () => {
+  const b = read("base");
+  b.config = "repeat";
+  b.results[0].value = null;
+  assert.equal(result(b).rows[0].results[1].status, "missing");
+  b.results[0].error = false;
+  assert.equal(result(b).rows[0].results[1].status, "missing");
+  b.results[0].error = true;
+  assert.equal(result(b).rows[0].results[1].status, "error");
+  b.results[0].error = "false";
+  assert.equal(result(b).rows[0].results[1].status, "error");
+});
+
 test("migration fixture ties the score and splits the review misses", () => {
   const history = JSON.parse(fs.readFileSync("fixtures/migration-history.json", "utf8"));
   const suite = JSON.parse(fs.readFileSync("fixtures/migration-suite.json", "utf8"));

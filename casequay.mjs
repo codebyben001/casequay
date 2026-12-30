@@ -85,6 +85,8 @@ export function curate(history, suite) {
 const keys = { research: "source", review: "finding", fix: "patch" };
 function measure(a, result, expected) {
   if (!result) return { status: "missing", usd: null };
+  if (Object.hasOwn(result, "error") && typeof result.error !== "boolean")
+    return { status: "error", usd: null };
   if (result.error === true) return { status: "error", usd: null };
   if (result.value === null) return { status: "missing", usd: null };
   const { value, usd = null } = result;
