@@ -154,6 +154,63 @@ test("null value remains missing unless an evaluator error is explicit", () => {
   assert.equal(result(b).rows[0].results[1].status, "error");
 });
 
+test("invalid USD is an error even when the answer is null", (t) => {
+  const dir = fs.mkdtempSync("check-null-usd-");
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  const runner = fs.realpathSync("casequay.mjs");
+  const cwd = fs.realpathSync(dir);
+  const history = fs.realpathSync("fixtures/history.json");
+  const suite = fs.realpathSync("fixtures/suite.json");
+  const baseline = fs.realpathSync("fixtures/base.json");
+  const target = (row) => row.id === "closing" && row.stage === "research";
+  const run = (args, workspace = cwd) =>
+    spawnSync(process.execPath, [runner, ...args], { cwd: workspace, encoding: "utf8" });
+  assert.equal(run(["import", history, suite]).status, 0);
+  const cases = [
+    ["absent", undefined, "missing"],
+    ["null", null, "missing"],
+    ["zero", 0, "missing"],
+    ["maximum", 1e9, "missing"],
+    ["negative", -1, "error"],
+    ["too-large", 1e9 + 1, "error"],
+    ["string", "0", "error"],
+    ["boolean", false, "error"],
+    ["object", {}, "error"],
+  ];
+  const observed = cases.map(([name, usd]) => {
+    const candidate = read("base");
+    candidate.config = "repeat";
+    candidate.usage = "reported";
+    const answer = candidate.results.find(target);
+    answer.value = null;
+    answer.error = false;
+    delete answer.usd;
+    if (usd !== undefined) answer.usd = usd;
+    const path = `${cwd}/${name}.json`;
+    fs.writeFileSync(path, JSON.stringify(candidate));
+    const compared = run(["compare", baseline, path]);
+    assert.equal(compared.status, 0);
+    const report = JSON.parse(fs.readFileSync(`${cwd}/out/report.json`, "utf8"));
+    const row = report.rows.find(target);
+    const gate = run(["gate", baseline, path], process.cwd());
+    const line = gate.stdout.split("\n").find((text) => text.startsWith("| closing | research |"));
+    assert.equal(row.results[1].usd, null);
+    assert.equal(report.configurations[1].usd, null);
+    assert.equal(report.configurations[1].measured, 5);
+    assert.equal(row.change, "unpaired");
+    assert.equal(gate.status, 1);
+    return [name, row.results[1].status, line];
+  });
+  assert.deepEqual(
+    observed,
+    cases.map(([name, , expected]) => [
+      name,
+      expected,
+      `| closing | research | pass | ${expected} | unpaired |`,
+    ]),
+  );
+});
+
 test("migration fixture ties the score and splits the review misses", () => {
   const history = JSON.parse(fs.readFileSync("fixtures/migration-history.json", "utf8"));
   const suite = JSON.parse(fs.readFileSync("fixtures/migration-suite.json", "utf8"));

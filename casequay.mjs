@@ -88,12 +88,11 @@ function measure(a, result, expected) {
   if (Object.hasOwn(result, "error") && typeof result.error !== "boolean")
     return { status: "error", usd: null };
   if (result.error === true) return { status: "error", usd: null };
-  if (result.value === null) return { status: "missing", usd: null };
   const { value, usd = null } = result;
-  const valid =
-    text(value) &&
-    (a.stage === "fix" || label(value)) &&
-    (usd === null || (Number.isFinite(usd) && usd >= 0 && usd <= 1e9));
+  if (usd !== null && !(Number.isFinite(usd) && usd >= 0 && usd <= 1e9))
+    return { status: "error", usd: null };
+  if (value === null) return { status: "missing", usd: null };
+  const valid = text(value) && (a.stage === "fix" || label(value));
   if (!valid) return { status: "error", usd: null };
   return { status: value === expected ? "pass" : "fail", value, usd };
 }
