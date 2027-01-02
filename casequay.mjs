@@ -2,11 +2,20 @@ import {
   readFileSync,
   writeFileSync,
   mkdirSync,
+  mkdtempSync,
+  openSync,
+  closeSync,
+  fstatSync,
+  linkSync,
+  unlinkSync,
+  rmdirSync,
   realpathSync,
   lstatSync,
+  accessSync,
+  constants,
 } from "node:fs";
 import { createHash } from "node:crypto";
-import { resolve } from "node:path";
+import { resolve, basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 const stages = ["research", "review", "fix"];
 function requireThat(ok, msg = "Invalid artifact") {
@@ -214,14 +223,78 @@ function main([cmd, ...args]) {
       (cmd === "compare" && args.length === 2),
     "Use fixture | fixture migration | import HISTORY SUITE | compare BASE CANDIDATE | gate BASE CANDIDATE",
   );
-  if (!lstatSync("out", { throwIfNoEntry: false }))
-    mkdirSync("out", { mode: 0o700 });
-  requireThat(lstatSync("out").isDirectory());
-  function save(file, s) {
-    const p = "out/" + file;
+  function checkOutputDir() {
+    const st = lstatSync("out", { throwIfNoEntry: false });
+    requireThat(!st || st.isDirectory());
+    return st;
+  }
+  checkOutputDir();
+  const outputs = [];
+  function stage(file, s) {
+    outputs.push(["out/" + file, s]);
+  }
+  function checkOutput(p) {
     const st = lstatSync(p, { throwIfNoEntry: false });
     requireThat(!st || (st.isFile() && st.nlink === 1));
-    writeFileSync(p, s, { mode: 0o600 });
+    if (st) accessSync(p, constants.W_OK);
+    return st;
+  }
+  function sameEntry(path, expected) {
+    const current = lstatSync(path, { throwIfNoEntry: false });
+    return current && current.dev === expected.dev && current.ino === expected.ino;
+  }
+  function publishFresh() {
+    // Complete every data write in a private, exclusive sibling first. A
+    // write error must not leave a newly published partial case. Final links
+    // never replace existing entries; this is not crash/TOCTOU protection.
+    const staging = mkdtempSync(".casequay-out-");
+    const stagingId = lstatSync(staging);
+    const created = [];
+    try {
+      for (const [p, s] of outputs) {
+        requireThat(sameEntry(staging, stagingId), "Staging directory changed");
+        const path = join(staging, basename(p));
+        const fd = openSync(path, "wx", 0o600);
+        try {
+          created.push({ path, id: fstatSync(fd), output: p });
+          writeFileSync(fd, s);
+        } finally { closeSync(fd); }
+      }
+      // Exclusive mkdir and link refuse a destination that appeared in the
+      // meantime. Do not remove published paths on a late link failure.
+      mkdirSync("out", { mode: 0o700 });
+      const outputId = lstatSync("out");
+      for (const { path, id, output } of created) {
+        requireThat(sameEntry(staging, stagingId) && sameEntry(path, id) &&
+          sameEntry("out", outputId), "Output directory or staging changed");
+        linkSync(path, output);
+      }
+    } finally {
+      if (sameEntry(staging, stagingId)) {
+        for (const { path, id } of created) {
+          if (sameEntry(staging, stagingId) && sameEntry(path, id)) unlinkSync(path);
+        }
+        if (sameEntry(staging, stagingId)) rmdirSync(staging);
+      }
+    }
+  }
+  function publish() {
+    // Validate the entire batch before creating or replacing any output.
+    // This is a preflight, not a crash-safe multi-file transaction.
+    const dir = checkOutputDir();
+    let needsCreation = false;
+    for (const [p] of outputs) {
+      if (!checkOutput(p)) needsCreation = true;
+    }
+    // Existing writable files can be truncated without parent write access.
+    // Creating a missing output needs both write and search access instead.
+    if (dir && needsCreation) accessSync("out", constants.W_OK | constants.X_OK);
+    if (!dir) return publishFresh();
+    for (const [p, s] of outputs) {
+      checkOutputDir();
+      checkOutput(p);
+      writeFileSync(p, s, { mode: 0o600 });
+    }
   }
   let bundle;
   if (cmd === "compare") {
@@ -241,7 +314,7 @@ function main([cmd, ...args]) {
         ? ["fixtures/migration-history.json", "fixtures/migration-suite.json"]
         : args;
     bundle = curate(read(history), read(suite));
-    save(
+    stage(
       "private.json",
       json({
         revision: bundle.revision,
@@ -249,8 +322,9 @@ function main([cmd, ...args]) {
         snapshot: bundle.packet.snapshot,
       }),
     );
-    save("requests.json", json(bundle.packet));
+    stage("requests.json", json(bundle.packet));
     if (!fixture) {
+      publish();
       console.log("Prepared out/requests.json");
       return;
     }
@@ -264,8 +338,9 @@ function main([cmd, ...args]) {
         : args
     ).map(read),
   );
-  save("report.json", json(report));
-  save("report.md", markdown(report));
+  stage("report.json", json(report));
+  stage("report.md", markdown(report));
+  publish();
   console.log(markdown(report));
 }
 if (

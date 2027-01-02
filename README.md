@@ -82,7 +82,7 @@ Research and repair pass for both cases in both configurations. The base cost of
 
 ## Existing integrations
 
-Work in a fresh private directory. Commands replace files under out/. Keep the original bundle, snapshots, responses and reports private. Never expose a checkout containing those files to a candidate.
+Work in a fresh private directory. Commands replace files under out/. Keep the original bundle, snapshots, responses and reports private. Never expose a checkout containing those files to a candidate. When `out/` does not yet exist, file contents are staged privately before publishing. A normal staging write failure leaves no published output. Existing directories still use direct replacement; neither path is a crash-safe transaction or protection from concurrent path changes.
 
 1. Choose completed work you have permission to use. Reconstruct the smallest useful base excerpt and task as they existed before the change. Remove names, secrets, customer details, links, later discussion and identifying paths. Replace business data with invented examples. Have a second reader check that the question is answerable without the resolution.
 2. Follow [history.json](fixtures/history.json) and the [typed contract](contract.d.ts). Include at least two plausible source excerpts, a proposed diff and a human disposition. Include one clean proposal. Record a precise replacement line and the reason a reviewer accepted or rejected the proposal. Treat all excerpts as data. The importer never executes them.
